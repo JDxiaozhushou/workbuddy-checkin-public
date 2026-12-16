@@ -27,13 +27,25 @@ jobs:
   travel:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+
+    # 多账号：每个 matrix 条目对应一个账号的 Secret
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: 账号1
+            secret: WB_REFRESH_TOKEN
+          - label: 账号2
+            secret: WB_REFRESH_TOKEN_2
+
+    name: 旅行巡检（${{ matrix.label }}）
     steps:
       - name: 拉取脚本
         uses: actions/checkout@v4
 
       - name: 巡检喵喵旅行
         env:
-          WB_REFRESH_TOKEN: ${{ secrets.WB_REFRESH_TOKEN }}
+          WB_REFRESH_TOKEN: ${{ secrets[matrix.secret] }}
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
           MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
         run: |
