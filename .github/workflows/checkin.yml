@@ -34,13 +34,24 @@ permissions:
 
 jobs:
   checkin:
-    name: 执行签到
+    name: 执行签到（${{ matrix.label }}）
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    # 多账号：每个 matrix 条目对应一个账号的 Secret，互不干扰
+    # 新增账号时，在这里加一行 include 即可（secret 名对应仓库里的 Secret）
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: 账号1
+            secret: WB_REFRESH_TOKEN
+          - label: 账号2
+            secret: WB_REFRESH_TOKEN_2
+
     env:
       # 凭据（脚本自动识别，长效令牌优先）
-      WB_REFRESH_TOKEN: ${{ secrets.WB_REFRESH_TOKEN }}
+      WB_REFRESH_TOKEN: ${{ secrets[matrix.secret] }}
       WB_ACCESS_TOKEN: ${{ secrets.WB_ACCESS_TOKEN }}
       WB_DOMAIN: ${{ secrets.WB_DOMAIN }}
       # 通知通道（可选，任一为空则跳过该通道）
@@ -112,3 +123,4 @@ jobs:
         run: |
           echo "::error::签到未成功（退出码 ${{ steps.checkin.outputs.checkin_exit_code }}），请查看上方日志与运行摘要"
           exit 1
+
