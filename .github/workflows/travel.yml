@@ -1,0 +1,44 @@
+name: WorkBuddy 喵喵旅行自动领取
+
+on:
+  schedule:
+    # 每 2 小时巡航一次（UTC，与北京时间整点对齐）
+    # 猫咪单趟 1~4 小时，2 小时间隔足以做到"到站即领、领完再派"
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '运行模式'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto    # 自动领奖 + 自动派出
+          - query   # 只查状态，不做任何操作
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workbuddy-travel
+  cancel-in-progress: false
+
+jobs:
+  travel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 拉取脚本
+        uses: actions/checkout@v4
+
+      - name: 巡检喵喵旅行
+        env:
+          WB_REFRESH_TOKEN: ${{ secrets.WB_REFRESH_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
+        run: |
+          if [ "$MODE" = "query" ]; then
+            python3 scripts/workbuddy_travel.py --json
+          else
+            python3 scripts/workbuddy_travel.py --auto --json
+          fi
